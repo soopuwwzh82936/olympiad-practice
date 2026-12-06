@@ -5,3 +5,22 @@ body{margin:0;min-height:100vh;display:flex;flex-direction:column;line-height:1.
 @media(max-width:365px){.frame{width:calc(100% - 24px)}.cards{grid-template-columns:1fr}.site-head nav{gap:0}.hero h1{font-size:2.25rem}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 .card{display:flex;flex-direction:column}.card p{margin-bottom:15px}.card-end{margin-top:auto}
 @media(max-width:700px){.hero h1{font-size:clamp(1.82rem,7.8vw,2.65rem);text-wrap:balance}.hero-copy>p:last-child{text-wrap:pretty}}
+.written-form{border-top:1px solid var(--line);padding-top:18px}
+.workhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.workhead label{font-size:1.1rem;font-weight:700}
+.written-form .note{margin:4px 0 10px}
+.answer-sheet{border:1px solid #a4b6a7;border-radius:8px;background:var(--paper);overflow:hidden}
+.answer-sheet:focus-within{border-color:var(--green)}
+#work-draft{display:block;width:100%;min-height:11rem;padding:12px 15px;resize:vertical;border:0;border-radius:0;font:inherit;line-height:2rem;background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(2rem - 1px),#dbe5d8 calc(2rem - 1px),#dbe5d8 2rem) 0 13px/100% 2rem local}
+#work-draft:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
+.inkpad,.help{padding:7px 13px;color:var(--muted);font-size:.91rem}
+.inkpad{border-top:1px solid var(--line);background:#f6f8f2}
+.inkpad summary,.help summary{cursor:pointer;color:var(--green);width:fit-content;min-height:34px;line-height:34px}
+.inkpad canvas{display:block;width:100%;height:clamp(180px,30vw,290px);touch-action:none;background:white;border:1px solid var(--line);border-radius:5px;cursor:crosshair}
+.inkpad button:disabled{opacity:.5}
+.help{margin-top:14px;padding:4px 0;border-top:1px solid var(--line)}
+.help ol{margin:.4em 0;padding-left:1.5em}
+.feedback:empty{display:none}
+.feedback.ok,.feedback.err{margin-top:16px}
+.solution h2{margin:0 0 10px}
+@media(max-width:600px){#work-draft{min-height:12rem}.written-form .actions{gap:8px}.inkpad{padding-inline:9px}}
