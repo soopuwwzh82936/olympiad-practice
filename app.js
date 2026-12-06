@@ -84,7 +84,7 @@
     if(mixed){session.pos=i;save()}setTitle(q.title);
     const old=mixed?(session.answers[q.id]||{}):record(q);
     const state={draft:old.draft??'',choice:old.choice??null,hints:old.hints||0,shown:!!old.shown,state:old.state||''};
-    const persist=(patch,writeLog=true)=>{Object.assign(state,patch);if(mixed)session.answers[q.id]={...state};if(writeLog)setRecord(q,state);else save()};
+    const persist=(patch,writeLog=true)=>{Object.assign(state,patch);if(mixed)session.answers[q.id]={...state};if(writeLog)setRecord(q,mixed?patch:state);else save()};
     if(!mixed&&!record(q).at)setRecord(q,{});if(mixed&&!record(q).at)setRecord(q,{});
     const back=mixed?'#mix':origin?'#past':'#original', place=mixed?'混合練習':origin?'歷屆試題':'原創題庫';
     const sourceLine=()=>owner?`${escape(owner.group)} · ${escape(owner.year)} · ${escape(owner.exam)} · ${escape(q.part)}　<a class="paperlink" href="${escape(owner.url)}" target="_blank" rel="noopener noreferrer">查看原卷 ↗</a>`:'本站原創 · '+escape(q.level)+'難度';
@@ -125,5 +125,6 @@
     else if(page==='round'||page==='result')mixPage();else home();
     for(const a of document.querySelectorAll('[data-nav]')){if((a.dataset.nav==='history'&&page==='history')||(a.dataset.nav==='home'&&(!page||page==='home')))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
     window.scrollTo(0,0)}
+  document.querySelector('.skip').addEventListener('click',e=>{e.preventDefault();root.focus();root.scrollIntoView({block:'start'})});
   window.addEventListener('hashchange',()=>{render();root.focus({preventScroll:true})});render()
 })();
