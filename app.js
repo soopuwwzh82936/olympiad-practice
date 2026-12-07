@@ -68,10 +68,94 @@ function chart(dark){
 }
   let observer=null, closeInk=null;
   function plot(dark=false){return `<figure class="${dark?'':'mini-chart'}"><canvas class="velocity" role="img" aria-label="速度時間折線圖，依序連接 (0 秒，2 m/s)、(3 秒，8 m/s)、(9 秒，−4 m/s)。"></canvas><figcaption>${dark?'原創筆試題 · 折返前後一共走多遠？':'速度 v 與時間 t 的關係'}</figcaption></figure>`}
+  const drawSubjects = new Map([['math', '數學'], ['physics', '物理'], ['chemistry', '化學']]);
+  const drawSources = new Map([
+    ['both', '混合（歷屆改編＋本站原創）'],
+    ['past', '歷屆改編'],
+    ['original', '本站原創'],
+    ['paper', '歷屆原卷（依題號）']
+  ]);
+  const pools = new Map();
+  function drawPool(subject, source){
+    const key = subject + '/' + source;
+    if (pools.has(key)) return pools.get(key);
+    const name = drawSubjects.get(subject);
+    if (!name || !drawSources.has(source)) return [];
+    let items;
+    if (source === 'paper'){
+      items = ARCHIVE_PAPERS.filter(p => p.subject === name).flatMap(p =>
+        Array.from({length: Archive.size(p)}, (_, index) => ({id: p.id + '~' + index, paper: p, index}))
+      );
+    } else {
+      const bank = source === 'both' ? all : source === 'past' ? PAST : ORIGINAL;
+      items = bank.filter(q => q.subject === name);
+    }
+    pools.set(key, items);
+    return items;
+}
+  function drawOne(subject, source){
+    const pool = drawPool(subject, source);
+    if (!pool.length) return;
+    const key = subject + '/' + source;
+    const history = data.drawHistory || (data.drawHistory = {});
+    const seen = Array.isArray(history[key]) ? history[key] : [];
+    const used = new Set(seen);
+    let remaining = pool.filter(q => !used.has(q.id));
+    if (!remaining.length){
+      remaining = pool.length === 1 ? pool : pool.filter(q => q.id !== seen[seen.length - 1]);
+      used.clear();
+    }
+    const item = remaining[Math.floor(Math.random() * remaining.length)];
+    used.add(item.id);
+    history[key] = [...used];
+    const route = 'draw/' + key + '/' + item.id;
+    data.filters.drawSource = source;
+    data.lastDraw = {route, work: {}};
+    save();
+    if (location.hash === '#' + route) render();
+    else go(route);
+}
+  function bindDrawPicker(){
+    const select = root.querySelector('#draw-source');
+    const buttons = root.querySelectorAll('[data-draw-subject]');
+    function update(){
+      const paper = select.value === 'paper';
+      root.querySelector('#draw-note').textContent = paper ? '選科目抽一個題號，開啟原題閱讀。' : '點選科目，立即抽一題。寫下過程，用【】框住答案，交卷看詳解。';
+      for (const button of buttons){
+        const count = drawPool(button.dataset.drawSubject, select.value).length;
+        button.querySelector('small').textContent = count + ' 題';
+        button.disabled = count === 0;
+      }
+    }
+    select.onchange = () => {data.filters.drawSource = select.value; save(); update()};
+    for (const button of buttons) button.onclick = () => drawOne(button.dataset.drawSubject, select.value);
+    update();
+}
+  function drawNavigation(container, draw){
+    container.innerHTML = '<button type="button" class="btn">同科再抽一題</button><a class="ghost" href="#home">換科目或題源</a>';
+    container.querySelector('button').onclick = () => drawOne(draw.subject, draw.source);
+}
+  function drawPage(subject, source, id){
+    const entry = drawPool(subject, source).find(q => q.id === id);
+    if (!entry) {home(); return}
+    const draw = {subject, source};
+    if (source !== 'paper') {question(entry, null, 0, draw); return}
+    const p = entry.paper, item = Archive.itemAt(p, entry.index);
+    setTitle(item.title);
+    root.innerHTML = `<div class="reading">${crumb(drawSubjects.get(subject),'#home','隨機出題')}<article class="panel">
+      <p class="itemmeta">${escape(p.subject)} · 歷屆原卷</p><h1 class="question-title">${escape(item.title)}</h1>
+      <p class="src">${escape(ARCHIVE_GROUPS[p.group][0])} · ${escape(Archive.yearText(p))} · ${escape(p.stage)}</p>
+      <p>${escape(item.note)}</p><div class="actions"><a class="btn" href="${escape(item.url)}" target="_blank" rel="noopener noreferrer">開啟這一題 ↗</a>
+      <a class="ghost" href="#paper/${escape(p.id)}">查看整份試卷</a></div></article><div class="actions" id="draw-actions"></div></div>`;
+    drawNavigation(root.querySelector('#draw-actions'), draw);
+}
   function home(){setTitle('首頁');const recent=[...all].filter(q=>record(q).at).sort((a,b)=>record(b).at-record(a).at).slice(0,3);
-    root.innerHTML=`<section class="hero"><div class="hero-copy"><div class="eyebrow">科學班甄選・奧林匹亞</div><h1>競賽題庫與解析</h1><p>練習數學、物理與化學筆試題。<br>寫出過程，用【】框選答案，交卷後對照詳解。</p></div><div class="hero-plot">${plot(true)}</div></section>
+    root.innerHTML=`<section class="hero"><div class="hero-copy"><div class="eyebrow">科學班甄選・奧林匹亞</div><h1>競賽題庫與解析</h1>
+    <div class="draw-picker"><h2>隨機出題</h2>${select('draw-source','題目來源',[...drawSources],drawSources.has(data.filters.drawSource)?data.filters.drawSource:'both')}
+    <p id="draw-note" aria-live="polite"></p><div class="draw-subjects" role="group" aria-label="選科目抽題">${[...drawSubjects].map(([id,name])=>`<button type="button" data-draw-subject="${id}"><strong>${name}</strong><small></small></button>`).join('')}</div></div></div>
+    <div class="hero-plot">${plot(true)}</div></section>
     <section class="section"><h2>選擇題庫</h2><div class="cards"><a class="card" href="#archive"><div class="card-head"><span class="glyph" aria-hidden="true">▤</span><span class="cnt">${Archive.total.toLocaleString()} 個題號</span></div><h3>歷屆試題</h3><p>查閱各年原卷與逐題解法，或選一道中文筆試題作答。</p><span class="card-end">進入歷屆題庫 <span aria-hidden="true">→</span></span></a><a class="card original" href="#original"><div class="card-head"><span class="glyph" aria-hidden="true">ƒ</span><span class="cnt">${ORIGINAL.length} 道題</span></div><h3>原創題庫</h3><p>從辨認線索到完整推導，依科目與難度練習。</p><span class="card-end">挑選原創題 <span aria-hidden="true">→</span></span></a></div></section>
-    <section class="section"><div class="title-row"><h2>${recent.length?'最近練習':'從這三題開始'}</h2>${recent.length?'<a class="paperlink small" href="#history">全部紀錄</a>':''}</div><div class="list" style="margin-top:12px">${(recent.length?recent:['ch-cut','op-motion','cho-buffer'].map(id=>byId.get(id))).map(row).join('')}</div></section>`;chart(true)}
+    <section class="section"><div class="title-row"><h2>${recent.length?'最近練習':'從這三題開始'}</h2>${recent.length?'<a class="paperlink small" href="#history">全部紀錄</a>':''}</div><div class="list" style="margin-top:12px">${(recent.length?recent:['ch-cut','op-motion','cho-buffer'].map(id=>byId.get(id))).map(row).join('')}</div></section>`;bindDrawPicker();chart(true)}
   function select(id,label,options,selected){return `<label class="field">${label}<select id="${id}">${options.map(([v,name])=>`<option value="${escape(v)}"${selected===v?' selected':''}>${escape(name)}</option>`).join('')}</select></label>`}
   function filterOpts(arr,allLabel){return [['',allLabel],...arr.map(v=>[v,v])]}
   function modes(active){const selected=active==='archive'?'archive':active?'mix':'past';return '<div class="modes" aria-label="歷屆題庫模式">'+[['past','站內作答'],['mix','混合練習'],['archive','歷屆原卷']].map(([id,name])=>`<a href="#${id}"${id===selected?' class="active" aria-current="page"':''}>${name}</a>`).join('')+'</div>'}
@@ -103,17 +187,18 @@ function chart(dark){
       let ids=[];while(ids.length<n){for(const bucket of buckets){if(bucket.length&&ids.length<n)ids.push(bucket.pop().id)}}
       const token=Date.now().toString(36);data.round={token,ids,pos:0,answers:{},finished:false};data.filters.mix={subject:sub.value,size:n};save();go(`round/${token}/0`)}
   }
-  function question(q,session=null,i=0){
-  const mixed=!!session,owner=SOURCES[q.source],back=mixed?'#mix':owner?'#past':'#original',place=mixed?'混合練習':owner?'歷屆試題':'原創題庫';
+  function question(q,session=null,i=0,draw=null){
+  const mixed=!!session,owner=SOURCES[q.source],back=draw?'#home':mixed?'#mix':owner?'#past':'#original',place=draw?'隨機出題':mixed?'混合練習':owner?'歷屆試題':'原創題庫';
   if(mixed){session.pos=i;save()}setTitle(q.title);
-  const old=mixed?(session.answers[q.id]||{}):record(q);
+  const fresh=draw && data.lastDraw?.route===location.hash.slice(1) ? data.lastDraw : null;
+  const old=mixed?(session.answers[q.id]||{}):fresh?fresh.work:record(q);
   const state={written:1,draft:old.draft||'',ink:old.ink||[],hints:old.hints||0,state:old.state||'',submitted:old.submitted??null};
-  const persist=patch=>{Object.assign(state,patch);if(mixed)session.answers[q.id]={...state};setRecord(q,state)};
+  const persist=patch=>{Object.assign(state,patch);if(mixed)session.answers[q.id]={...state};if(fresh)fresh.work={...state};setRecord(q,state)};
   if(!record(q).at)setRecord(q,{});
   const sourceLine=()=>owner?`${escape(owner.group)} · ${escape(owner.year)} · ${escape(owner.exam)} · ${escape(q.part)}　<a class="paperlink" href="${escape(owner.url)}" target="_blank" rel="noopener noreferrer">查看原卷 ↗</a>`:'本站原創';
   const unit=q.unit==='機率'||q.unit==='比例'?'可填分數、小數或百分比':q.unit?'以 '+q.unit+' 作答':'填入數值';
   root.innerHTML=`<div class="reading">${crumb(q.subject,back,place)}${mixed?`<div class="line"><strong>混合練習</strong><span class="small">第 ${i+1} / ${session.ids.length} 題</span></div><div class="mixprogress"><i style="width:${100*(i+1)/session.ids.length}%"></i></div>`:''}
-    <article class="panel"><p class="itemmeta">${q.subject} · 筆試${owner?'':' · '+escape(q.level)}</p><h1 class="question-title">${escape(q.title)}</h1>${owner&&!mixed?`<div class="src">${sourceLine()}</div>`:''}
+    <article class="panel"><p class="itemmeta">${q.subject} · 筆試${draw?(owner?' · 歷屆改編':' · 本站原創'):''}${owner?'':' · '+escape(q.level)}</p><h1 class="question-title">${escape(q.title)}</h1>${owner&&!mixed?`<div class="src">${sourceLine()}</div>`:''}
     <p class="prompt">${escape(q.prompt)}</p>${q.figure?plot():''}
     <form class="written-form"><div class="workhead"><label for="work-draft">我的作答</label><span class="small">${escape(unit)}</span></div>
     <p id="format-help" class="note">寫下推導，最後用【】框住一個答案。系統只核對框內的數值。</p>
@@ -155,14 +240,16 @@ function chart(dark){
   if(mixed){
     bottom.innerHTML=`${i>0?`<a class="ghost" href="#round/${session.token}/${i-1}">上一題</a>`:''}${i<session.ids.length-1?`<a class="btn" href="#round/${session.token}/${i+1}">下一題 →</a>`:'<button class="btn" id="finish">查看本回合結果</button>'}`;
     if(i===session.ids.length-1)$('#finish').onclick=()=>{session.finished=true;save();go(`result/${session.token}`)};
-  }else bottom.innerHTML=`<a class="ghost" href="${back}">返回${place}</a>`;
+  }else if(draw)drawNavigation(bottom,draw);
+  else bottom.innerHTML=`<a class="ghost" href="${back}">返回${place}</a>`;
 }
   function result(s){setTitle('混合練習結果');const count=tag=>s.ids.filter(id=>tag.includes(s.answers[id]?.state)).length;
     root.innerHTML=`<div class="reading">${crumb('回合結果','#mix','混合練習')}<h1 class="page-title">本回合結果</h1><p class="mix-summary">共 ${s.ids.length} 題，答對 ${count(['correct'])} 題、待複習 ${count(['review'])} 題、未交卷 ${s.ids.length-count(['correct','review'])} 題。</p><div class="list section">${s.ids.map((id,i)=>`<a class="row" href="#round/${s.token}/${i}"><div><strong>${escape(byId.get(id).title)}</strong><span class="meta">${byId.get(id).subject} · ${escape(sourceName(byId.get(id)))}</span></div><span class="small">${({correct:'已答對',review:'待複習'})[s.answers[id]?.state]||'未交卷'}</span></a>`).join('')}</div><div class="actions"><a class="btn" href="#mix">再組一回</a><a class="ghost" href="#home">回首頁</a></div></div>`}
   function history(){setTitle('練習紀錄');const recent=all.filter(q=>record(q).at).sort((a,b)=>record(b).at-record(a).at);root.innerHTML=crumb('練習紀錄')+`<h1 class="page-title">練習紀錄</h1><p class="subtitle">在這個瀏覽器回顧作答、推導筆記與待複習題目。</p><div class="toolbar">${select('hist','顯示範圍',[['','全部紀錄'],['review','待複習'],['correct','已答對']],data.filters.history||'')}</div><div id="results"></div>`;
     const f=root.querySelector('#hist');function listing(){const rows=recent.filter(q=>!f.value||record(q).state===f.value);root.querySelector('#results').innerHTML=rows.length?`<div class="list">${rows.map(row).join('')}</div>`:'<div class="panel">目前沒有這類紀錄。<div class="actions"><a class="btn" href="#past">選一道歷屆題</a></div></div>';data.filters.history=f.value;save()}f.onchange=listing;listing()}
-  function render(){if(closeInk){closeInk();closeInk=null}if(observer){observer.disconnect();observer=null}const [page='home',id,index]=parts();
+  function render(){if(closeInk){closeInk();closeInk=null}if(observer){observer.disconnect();observer=null}const [page='home',id,index,drawId]=parts();
     if(page==='archive'){setTitle('歷屆原卷');Archive.list(root,modes('archive'),data,save)}else if(page==='paper'){if(!Archive.paper(root,id,byId)){setTitle('歷屆原卷');Archive.list(root,modes('archive'),data,save)}}
+    else if(page==='draw')drawPage(id,index,drawId);
     else if(page==='past')listPage(false);else if(page==='original')listPage(true);else if(page==='mix')mixPage();else if(page==='history')history();else if(page==='q'&&byId.has(id))question(byId.get(id));
     else if((page==='round'||page==='result')&&roundValid()&&data.round.token===id){if(page==='result'&&data.round.finished)result(data.round);else {const i=Number(index);if(Number.isInteger(i)&&i>=0&&i<data.round.ids.length)question(byId.get(data.round.ids[i]),data.round,i);else mixPage()}}
     else if(page==='round'||page==='result')mixPage();else home();

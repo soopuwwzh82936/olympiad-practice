@@ -25,3 +25,13 @@ body{margin:0;min-height:100vh;display:flex;flex-direction:column;line-height:1.
 .solution h2{margin:0 0 10px}
 @media(max-width:600px){#work-draft{min-height:12rem}.written-form .actions{gap:8px}.inkpad{padding-inline:9px}}
 .archive-filters input{width:min(18rem,100%)}.archive-group details{background:var(--paper);border:1px solid var(--line);border-radius:9px;margin:9px 0}.archive-group summary{cursor:pointer;padding:13px 16px;color:var(--green)}.archive-group summary .small{margin-left:12px}.archive-inner{padding:0 14px 8px}.archive-inner>p{margin:0 0 7px}.archive-inner .row{padding-inline:0}.archive-filters .field{min-width:8rem}@media(max-width:600px){.archive-filters{display:grid;grid-template-columns:1fr 1fr}.archive-filters .field:last-child{grid-column:1 / -1}.archive-filters input{width:100%}.archive-filters .field{min-width:0}.archive-filters select{width:100%}}
+.draw-picker{display:grid;gap:10px;max-width:28rem;margin-top:22px}
+.draw-picker h2{font-size:1.3rem;color:#f9f8eb}
+.draw-picker .field{display:flex;align-items:center;gap:12px;color:#e1eddb}
+.draw-picker select{min-width:0;flex:1;padding:5px 8px;background:#fbfcf6}
+#draw-note{margin:0;color:#e3eddf;font-size:.88rem}
+.draw-subjects{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.draw-subjects button{display:grid;justify-items:start;gap:2px;padding:10px 14px;border:1px solid #bad995;border-radius:7px;background:#d6ebaf;color:#163f34;line-height:1.35}
+.draw-subjects button:hover{background:#e9f5d3}.draw-subjects strong{font-size:1.12rem}.draw-subjects small{font-size:.78rem}
+@media(max-width:700px){.draw-picker{margin:16px 0}.draw-subjects button{padding:9px 12px}}
+

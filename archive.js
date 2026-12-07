@@ -33,6 +33,16 @@ const Archive = (function ArchiveUI(){
     }
     group.onchange=sub.onchange=word.oninput=results;results()
   }
+  function itemAt(p, index){
+    if (!Number.isInteger(index) || index < 0 || index >= size(p)) return null;
+    if (externalSubject(p.group)){
+      const number = index + 1;
+      const title = Array.isArray(p.items) ? p.items[index] : '';
+      return {title: `第 ${number} 題${title ? ' · ' + title : ''}`, url: `https://eulersolve.org/${p.group}/${p.year}/${number}/`, note: '英文原題與參考解法'};
+    }
+    const [number, page] = p.pages[index];
+    return {title: `第 ${number} 題`, url: `${p.url.split('#')[0]}#page=${page}`, note: `原卷 PDF 第 ${page} 頁`};
+}
   function paper(root,id,byId){
     const p=ARCHIVE_PAPERS.find(q=>q.id===id);if(!p)return false;
     const [group,,official]=ARCHIVE_GROUPS[p.group],intl=externalSubject(p.group);
@@ -44,11 +54,13 @@ const Archive = (function ArchiveUI(){
     if(p.practice?.length)html+=`<section class="section"><h2>可在本站批改</h2><div class="list">${p.practice.map(i=>byId.get(i)).filter(Boolean).map(q=>`<a class="row" href="#q/${esc(q.id)}"><div><strong>${esc(q.title)}</strong><span class="meta">${esc(q.part)} · 中文逐步詳解</span></div><span aria-hidden="true">→</span></a>`).join('')}</div></section>`;
     if(size(p)){
       html+=`<section class="section"><h2>按題號開啟</h2><p class="note">${intl?'題目與參考解法由 EulerSolve 提供，開啟英文逐題頁面。':'連結會開啟原卷對應頁，可依題號找到題目。'}</p><div class="list">`;
-      if(intl){for(let i=1;i<=size(p);i++){const title=Array.isArray(p.items)?p.items[i-1]:'';html+=`<a class="row" href="https://eulersolve.org/${p.group}/${p.year}/${i}/" target="_blank" rel="noopener noreferrer"><div><strong>第 ${i} 題${title?' · '+esc(title):''}</strong><span class="meta">原題與參考解法 · 英文</span></div><span aria-hidden="true">↗</span></a>`}}
-      else for(const [n,page]of p.pages) html+=`<a class="row" href="${esc(p.url.split('#')[0])}#page=${page}" target="_blank" rel="noopener noreferrer"><strong>第 ${esc(n)} 題</strong><span class="small">PDF 第 ${page} 頁 ↗</span></a>`;
+      for(let i=0;i<size(p);i++){
+        const item=itemAt(p,i);
+        html+='<a class="row" href="'+esc(item.url)+'" target="_blank" rel="noopener noreferrer"><div><strong>'+esc(item.title)+'</strong><span class="meta">'+esc(item.note)+'</span></div><span aria-hidden="true">↗</span></a>';
+      }
       html+='</div></section>'
     }
     html+='</article><div class="actions"><a class="ghost" href="#archive">返回歷屆原卷</a></div></div>';root.innerHTML=html;return true
   }
-  return {list,paper,total};
+  return {list,paper,total,size,itemAt,yearText};
 })();
