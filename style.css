@@ -34,4 +34,5 @@ body{margin:0;min-height:100vh;display:flex;flex-direction:column;line-height:1.
 .draw-subjects button{display:grid;justify-items:start;gap:2px;padding:10px 14px;border:1px solid #bad995;border-radius:7px;background:#d6ebaf;color:#163f34;line-height:1.35}
 .draw-subjects button:hover{background:#e9f5d3}.draw-subjects strong{font-size:1.12rem}.draw-subjects small{font-size:.78rem}
 @media(max-width:700px){.draw-picker{margin:16px 0}.draw-subjects button{padding:9px 12px}}
+.exam-statement{margin:16px 0 24px}.source-line,.bank-pages{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.source-line{font-size:.9rem;color:var(--muted);margin-bottom:8px}.exam-page{display:block;border:1px solid var(--line);border-radius:7px;width:100%;height:clamp(330px,65vh,720px);background:#fafaf7}.math-statement{font-family:Georgia,serif;font-size:1.08rem;line-height:1.85;overflow-x:auto}.math-statement math[display=block]{margin:.8em 0}.exam-statement .note{margin-top:10px}.math-statement br+br{line-height:1.1}.written-form [hidden],.help[hidden]{display:none}
 
